@@ -7,7 +7,7 @@
 # parity CASE  — yup-echo must produce byte-identical output to GNU /bin/echo.
 # assert WANT  — yup-echo must produce WANT exactly (used where yup-echo
 #                diverges from GNU by design; see cmd-echo COMPATIBILITY.md).
-set -eu
+set -o errexit -o nounset
 
 ref=/bin/echo
 fails=0
@@ -40,31 +40,12 @@ parity hello
 parity hello world
 parity
 
-# -n: suppress the trailing newline.
-parity -n hello
-parity -n hello world
-parity -n
-
-# -e: interpret backslash escapes (\n and \t are the required cases).
-parity -e 'a\tb'
-parity -e 'a\nb'
-parity -e 'tab\there'
-parity -e 'line1\nline2'
-parity -e 'a\tb\nc'
-
-# -e combined with -n.
-parity -n -e 'a\tb'
-
-# -E: disable escape interpretation (the default); sequences stay literal.
-parity -E 'a\tb'
+# A backslash is a character like each other.
 parity 'a\tb'
 
-# \c truncates remaining output and the trailing newline (matches GNU).
-parity -e 'keep\cdrop'
-
-# Documented divergence: \0NNN / \xHH numeric escapes are not interpreted,
-# they remain literal (GNU /bin/echo would emit the encoded byte).
-assert '\x41' -e '\x41'
+# Documented divergence: yup-echo has no flags, so each argument is text.
+assert '-n hello' -n hello
+assert '-e a\tb' -e 'a\tb'
 
 if [ "$fails" -ne 0 ]; then
   printf '\n%s check(s) failed\n' "$fails"

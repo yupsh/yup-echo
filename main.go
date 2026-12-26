@@ -1,46 +1,36 @@
-// Command yup-echo is the CLI wrapper around github.com/gloo-foo/cmd-echo.
+// Command yup-echo writes its arguments.
 package main
 
 import (
-	clix "github.com/gloo-foo/cli"
+	"github.com/gloo-foo/cli"
 	command "github.com/gloo-foo/cmd-echo"
 )
 
-// version is the build version. It defaults to "dev" for local builds and is
-// overridden at release time via the linker: -ldflags "-X main.version=<v>".
+// version is the version of the program. The release sets it with the linker flag
+// -X main.version.
 var version = "dev"
 
-const name = "echo"
+const synopsis = `echo [STRING]...
 
-// synopsis is the multi-line --help usage block; urfave/cli indents it three
-// spaces, so the lines stay flush-left.
-const synopsis = `echo [STRING...]
+Write the STRING(s) to standard output, separated by single spaces.`
 
-echo the STRING(s) to standard output, separated by single spaces.`
-
-// spec declares the echo wrapper. echo is a source command: it produces its
-// line directly, so build returns it as the whole pipeline (a nil filter).
-var spec = clix.Spec{
-	Name:     name,
-	Summary:  "display a line of text",
-	Synopsis: synopsis,
-	Build:    build,
+func program() cli.Program[cli.None] {
+	return cli.Program[cli.None]{
+		Name:     "echo",
+		Summary:  "display a line of text",
+		Synopsis: synopsis,
+		Build:    build,
+		Operands: cli.OperandsOnly,
+	}
 }
 
-// build maps the invocation to echo's pipeline: the STRING operands become the
-// echo source, with no filter. Each operand is converted to the command's typed
-// Text argument.
-func build(inv clix.Invocation) (clix.Source, clix.Command, error) {
-	operands := inv.Args.Args().Slice()
-	words := make([]command.Text, len(operands))
-	for i, o := range operands {
-		words[i] = command.Text(o)
+// build writes the operands.
+func build(inv cli.Invocation[cli.None]) (cli.Source, cli.Command, error) {
+	words := make([]command.Text, len(inv.Operands))
+	for i, operand := range inv.Operands {
+		words[i] = command.Text(operand)
 	}
 	return command.Echo(words...), nil, nil
 }
 
-// runMain is an indirection seam so main's wiring is testable without spawning
-// the process; a test swaps it and restores it.
-var runMain = clix.Main
-
-func main() { runMain(spec, version) }
+func main() { cli.Main(program(), version, cli.ThisProcess()) }
